@@ -1,11 +1,17 @@
 const express = require("express");
-const { signupApi, signinApi } = require("../controllers/authController");
+const {
+  signupApi,
+  signinApi,
+  getMe,
+} = require("../controllers/authController");
 const { signupRules, signinRules } = require("../validators/authValidators");
 const validate = require("../middleware/validate");
+const { protect } = require("../middleware/auth");
 
 const router = express.Router();
 
 router.post("/signup", signupRules, validate, signupApi);
 router.post("/signin", signinRules, validate, signinApi);
+router.get("/me", protect, getMe); //The chain is: protect runs first → if it passes, getMe runs. If protect throws, getMe never runs.
 
 module.exports = router;

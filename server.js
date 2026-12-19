@@ -6,6 +6,8 @@ const errorHandler = require("./middleware/errorHandler");
 const notFound = require("./middleware/notFound");
 const authRoutes = require("./routes/authRoutes");
 const cors = require("cors");
+const { protect } = require("./middleware/auth");
+const authorize = require("./middleware/authorize");
 const app = express();
 
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true })); // Enable CORS for the specified client URL
@@ -20,6 +22,10 @@ app.get("/api/test", async (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+
+app.get('/api/test/seller', protect, authorize('seller'), (req, res) => {
+  res.json({ success: true, message: `Hello seller ${req.user.name}` });
+});
 
 app.use(notFound); // Handle 404 errors for undefined routes
 app.use(errorHandler); // Handle errors

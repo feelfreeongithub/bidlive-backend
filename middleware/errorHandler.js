@@ -23,6 +23,18 @@ const errorHandler = (err, req, res, next) => {
       .join(", ");
   }
 
+  // Token is fake or tampered with
+  if (err.name === "JsonWebTokenError") {
+    statusCode = 401;
+    message = "Invalid token. Please log in again.";
+  }
+
+  // Token is expired
+  if (err.name === "TokenExpiredError") {
+    statusCode = 401;
+    message = "Your session has expired. Please log in again.";
+  }
+
   // Log unexpected errors so you can debug them
   if (statusCode === 500) {
     console.error(err);

@@ -70,4 +70,13 @@ const signinApi = async (req, res) => {
   });
 };
 
-module.exports = { signupApi, signinApi };
+// GET /api/auth/me
+
+const getMe = async (req, res) => {
+  res.status(200).json({
+    success: true,
+    user: formatUser(req.user),
+  });
+};
+
+module.exports = { signupApi, signinApi, getMe };
