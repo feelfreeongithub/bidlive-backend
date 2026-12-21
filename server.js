@@ -11,6 +11,16 @@ const authorize = require("./middleware/authorize");
 const upload = require("./middleware/upload");
 const app = express();
 
+const requiredEnv = [
+  "MONGO_URI",
+  "JWT_SECRET",
+  "JWT_EXPIRES_IN",
+  "CLIENT_URL",
+  "CLOUDINARY_CLOUD_NAME",
+  "CLOUDINARY_API_KEY",
+  "CLOUDINARY_API_SECRET",
+];
+
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true })); // Enable CORS for the specified client URL
 app.use(express.json()); // built-in middleware-> lets us read JSON from req.body
 
