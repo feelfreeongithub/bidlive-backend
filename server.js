@@ -6,10 +6,9 @@ const errorHandler = require("./middleware/errorHandler");
 const notFound = require("./middleware/notFound");
 const authRoutes = require("./routes/authRoutes");
 const cors = require("cors");
-const { protect } = require("./middleware/auth");
-const authorize = require("./middleware/authorize");
 const upload = require("./middleware/upload");
 const app = express();
+const auctionRoutes = require("./routes/auctionRoutes")
 
 const requiredEnv = [
   "MONGO_URI",
@@ -29,6 +28,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/auctions", auctionRoutes);
 
 app.use(notFound); // Handle 404 errors for undefined routes
 app.use(errorHandler); // Handle errors

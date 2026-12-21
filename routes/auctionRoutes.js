@@ -1,0 +1,34 @@
+const express = require("express");
+const { protect } = require("../middleware/auth");
+const authorize = require("../middleware/authorize");
+const upload = require("../middleware/upload");
+const { createAuctionRules } = require("../validators/auctionValidators");
+const { createAuction } = require("../controllers/auctionController");
+const validate = require("../middleware/validate");
+
+const router = express.Router();
+
+router.post(
+  "/",
+  protect,
+  authorize("seller"),
+  upload.array("images", 5),
+  createAuctionRules,
+  validate,
+  createAuction,
+);
+
+module.exports = router;
+
+
+// The order matters:
+
+// protect: who are you? (no token → 401, stops here)
+// authorize('seller'): are you a seller? (bidder → 403, stops here)
+// upload.array(...): reads the form-data, filling req.files and req.body
+// createAuctionRules + validate: check the fields
+// createAuction: do the work
+
+// Why must upload come before the validation rules? With form-data, req.body is empty until Multer reads it. If validation ran first, every field would look missing.
+
+// Why protect and authorize before upload? So a bidder or logged-out user is rejected before we spend time reading their files.

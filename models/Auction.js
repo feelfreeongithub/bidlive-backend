@@ -31,6 +31,11 @@ const auctionSchema = new mongoose.Schema(
         message: "Invalid category",
       },
     },
+    condition: {
+      type: String,
+      enum: ["new", "used-good", "used-fair"],
+      default: "used-good",
+    },
     images: [
       {
         url: { type: String, required: true },

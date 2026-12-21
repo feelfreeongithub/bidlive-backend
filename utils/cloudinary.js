@@ -1,4 +1,4 @@
-const { cloudinary } = require("../config/cloudinary");
+const cloudinary = require("../config/cloudinary");
 
 // Upload one image (from Multer's memory buffer) to Cloudinary
 const uploadImage = (buffer, folder = "bidlive/auctions") => {
