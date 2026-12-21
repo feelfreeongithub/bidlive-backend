@@ -35,6 +35,17 @@ const errorHandler = (err, req, res, next) => {
     message = "Your session has expired. Please log in again.";
   }
 
+  // File upload errors (too large, too many files, etc.)
+  if (err.name === "MulterError") {
+    statusCode = 400;
+    const messages = {
+      LIMIT_FILE_SIZE: "Each image must be 5 MB or smaller",
+      LIMIT_FILE_COUNT: "You can upload up to 5 images",
+      LIMIT_UNEXPECTED_FILE: `Unexpected file field: ${err.field}`,
+    };
+    message = messages[err.code] || err.message;
+  }
+
   // Log unexpected errors so you can debug them
   if (statusCode === 500) {
     console.error(err);
