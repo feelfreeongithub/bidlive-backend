@@ -2,6 +2,18 @@ const Auction = require("../models/Auction");
 const ApiError = require("../utils/ApiError");
 const { uploadImages, deleteImages } = require("../utils/cloudinary");
 
+// Statuses the public is allowed to see
+
+const PUBLIC_STATUSES = ["live", "approved", "ended"];
+
+const SORT_OPTIONS = {
+  ending: { endTime: 1 }, // ending soonest first
+  newest: { createdAt: -1 }, // newest first
+  price_low: { currentPrice: 1 }, // cheapest first
+  price_high: { currentPrice: -1 }, // most expensive first
+  most_bids: { bidCount: -1 }, // most popular first
+};
+
 const createAuction = async (req, res) => {
   if (!req.files || req.files.length === 0) {
     throw new ApiError(400, "Please upload at least one image");
@@ -45,4 +57,55 @@ const createAuction = async (req, res) => {
   }
 };
 
-module.exports = { createAuction };
+const getAuctions = async (req, res) => {
+  const { status = "live", category, search, sort = "ending" } = req.query;
+
+  // 1. Build the filter
+  if (typeof status !== "string" || !PUBLIC_STATUSES.includes(status)) {
+    throw new ApiError(
+      400,
+      `Status must be one of: ${PUBLIC_STATUSES.join(", ")}`,
+    );
+  }
+
+  const filter = { status };
+
+  if (typeof category === "string" && category) {
+    filter.category = category;
+  }
+
+  if (typeof search === "string" && search.trim()) {
+    filter.$text = { $search: search.trim() };
+  }
+
+  // 2. Pagination
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 12, 1), 50);
+  const skip = (page - 1) * limit;
+
+  // 3. Sorting
+  const sortBy = SORT_OPTIONS[sort] || SORT_OPTIONS.ending;
+
+  // 4. Run the query and the count at the same time
+  const [auctions, total] = await Promise.all([
+    Auction.find(filter)
+      .sort(sortBy)
+      .skip(skip)
+      .limit(limit)
+      .populate("seller", "name"),
+    Auction.countDocuments(filter),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    auctions,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  });
+};
+
+module.exports = { createAuction, getAuctions };

@@ -3,7 +3,7 @@ const { protect } = require("../middleware/auth");
 const authorize = require("../middleware/authorize");
 const upload = require("../middleware/upload");
 const { createAuctionRules } = require("../validators/auctionValidators");
-const { createAuction } = require("../controllers/auctionController");
+const { createAuction, getAuctions } = require("../controllers/auctionController");
 const validate = require("../middleware/validate");
 
 const router = express.Router();
@@ -18,8 +18,9 @@ router.post(
   createAuction,
 );
 
-module.exports = router;
+router.get("/", getAuctions); // public: no protect
 
+module.exports = router;
 
 // The order matters:
 
