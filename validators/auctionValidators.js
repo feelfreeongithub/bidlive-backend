@@ -41,7 +41,7 @@ const createAuctionRules = [
     .withMessage("Starting price is required")
     .isInt({ min: 1 })
     .withMessage("Starting price must be a whole number of at least 1")
-    .toInt(),  //with multipart/form-data, every text field arrives as a string, so "5000" not 5000. .toInt() converts it to a real number after validation passes
+    .toInt(), //with multipart/form-data, every text field arrives as a string, so "5000" not 5000. .toInt() converts it to a real number after validation passes
 
   body("minIncrement")
     .notEmpty()
@@ -67,4 +67,52 @@ const createAuctionRules = [
     .withMessage("End time must be after start time"),
 ];
 
-module.exports = { createAuctionRules };
+const updateAuctionRules = [
+  body("title")
+    .optional()
+    .trim()
+    .isLength({ min: 3, max: 100 })
+    .withMessage("Title must be 3 to 100 characters"),
+
+  body("description")
+    .optional()
+    .trim()
+    .isLength({ min: 1, max: 2000 })
+    .withMessage("Description must be 1 to 2000 characters"),
+
+  body("category")
+    .optional()
+    .isIn(CATEGORIES)
+    .withMessage(`Category must be one of: ${CATEGORIES.join(", ")}`),
+
+  body("condition")
+    .optional()
+    .isIn(CONDITIONS)
+    .withMessage(`Condition must be one of: ${CONDITIONS.join(", ")}`),
+
+  body("startingPrice")
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage("Starting price must be a whole number of at least 1")
+    .toInt(),
+
+  body("minIncrement")
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage("Minimum increment must be a whole number of at least 1")
+    .toInt(),
+
+  body("startTime")
+    .optional()
+    .isISO8601()
+    .withMessage("Start time must be a valid date")
+    .custom((value) => new Date(value) > new Date())
+    .withMessage("Start time must be in the future"),
+
+  body("endTime")
+    .optional()
+    .isISO8601()
+    .withMessage("End time must be a valid date"),
+];
+
+module.exports = { createAuctionRules, updateAuctionRules };

@@ -1,11 +1,14 @@
 const express = require("express");
-const { protect } = require("../middleware/auth");
+const { protect, optionalAuth } = require("../middleware/auth");
 const authorize = require("../middleware/authorize");
 const upload = require("../middleware/upload");
-const { createAuctionRules } = require("../validators/auctionValidators");
+const { createAuctionRules, updateAuctionRules } = require("../validators/auctionValidators");
 const {
   createAuction,
   getAuctions,
+  getAuctionById,
+  deleteAuction,
+  updateAuction,
 } = require("../controllers/auctionController");
 const validate = require("../middleware/validate");
 
@@ -23,6 +26,8 @@ router.post(
 
 router.get("/", getAuctions); // public: no protect
 router.get("/:id", optionalAuth, getAuctionById);
+router.patch('/:id', protect, authorize('seller'), upload.array('images', 5), updateAuctionRules, validate, updateAuction);
+router.delete('/:id', protect, authorize('seller', 'admin'), deleteAuction);
 
 module.exports = router;
 
