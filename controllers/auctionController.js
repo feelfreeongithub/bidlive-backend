@@ -108,4 +108,28 @@ const getAuctions = async (req, res) => {
   });
 };
 
-module.exports = { createAuction, getAuctions };
+// GET /api/auctions/:id  (public, but pending/rejected only for owner or admin)
+const getAuctionById = async (req, res) => {
+  const auction = await Auction.findById(req.params.id)
+    .populate("seller", "name createdAt")
+    .populate("highestBidder", "name")
+    .populate("winner", "name");
+
+  if (!auction) {
+    throw new ApiError(404, "Auction not found");
+  }
+
+  // Hide pending/rejected auctions from everyone except the owner and admins
+  if (!PUBLIC_STATUSES.includes(auction.status)) {
+    const isOwner = req.user && auction.seller._id.equals(req.user._id);
+    const isAdmin = req.user && req.user.role === "admin";
+
+    if (!isOwner && !isAdmin) {
+      throw new ApiError(404, "Auction not found");
+    }
+  }
+
+  res.status(200).json({ success: true, auction });
+};
+
+module.exports = { createAuction, getAuctions, getAuctionById };

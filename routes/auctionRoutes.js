@@ -3,7 +3,10 @@ const { protect } = require("../middleware/auth");
 const authorize = require("../middleware/authorize");
 const upload = require("../middleware/upload");
 const { createAuctionRules } = require("../validators/auctionValidators");
-const { createAuction, getAuctions } = require("../controllers/auctionController");
+const {
+  createAuction,
+  getAuctions,
+} = require("../controllers/auctionController");
 const validate = require("../middleware/validate");
 
 const router = express.Router();
@@ -19,6 +22,7 @@ router.post(
 );
 
 router.get("/", getAuctions); // public: no protect
+router.get("/:id", optionalAuth, getAuctionById);
 
 module.exports = router;
 

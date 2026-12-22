@@ -33,4 +33,26 @@ const protect = async (req, res, next) => {
   next();
 };
 
-module.exports = { protect };
+const optionalAuth = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return next(); // guest
+  }
+
+  try {
+    const token = authHeader.split(" ")[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id);
+
+    if (user && !user.isBlocked) {
+      req.user = user;
+    }
+  } catch (error) {
+    // Invalid or expired token: just treat them as a guest
+  }
+
+  next();
+};
+
+module.exports = { protect, optionalAuth };
