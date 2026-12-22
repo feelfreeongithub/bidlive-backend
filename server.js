@@ -8,7 +8,9 @@ const authRoutes = require("./routes/authRoutes");
 const cors = require("cors");
 const upload = require("./middleware/upload");
 const app = express();
-const auctionRoutes = require("./routes/auctionRoutes")
+const auctionRoutes = require("./routes/auctionRoutes");
+const adminRoutes = require("./routes/adminRoutes");
+
 
 const requiredEnv = [
   "MONGO_URI",
@@ -29,6 +31,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/auctions", auctionRoutes);
+app.use("/api/admin", adminRoutes);
 
 app.use(notFound); // Handle 404 errors for undefined routes
 app.use(errorHandler); // Handle errors
