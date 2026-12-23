@@ -1,7 +1,12 @@
 const Auction = require("../models/Auction");
+const User = require("../models/User");
 const ApiError = require("../utils/ApiError");
 
 const ALL_STATUSES = ["pending", "approved", "rejected", "live", "ended"];
+const USER_ROLES = ["bidder", "seller", "admin"];
+
+// Makes user input safe to use inside a regular expression
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // GET /api/admin/auctions?status=pending
 
@@ -85,4 +90,83 @@ const rejectAuction = async (req, res) => {
   res.status(200).json({ success: true, message: "Auction rejected", auction });
 };
 
-module.exports = { getAdminAuctions, approveAuction, rejectAuction };
+// GET /api/admin/users?role=seller&search=amit&page=1
+
+const getUsers = async (req, res) => {
+  const { role, search, status } = req.query;
+  const filter = {};
+
+  if (typeof role === "string" && role) {
+    if (!USER_ROLES.includes(role)) {
+      throw new ApiError(400, `Role must be one of: ${USER_ROLES.join(", ")}`);
+    }
+    filter.role = role;
+  }
+
+  if (status === "blocked") filter.isBlocked = true;
+  if (status === "active") filter.isBlocked = false;
+
+  if (typeof search === "string" && search.trim()) {
+    const pattern = new RegExp(escapeRegex(search.trim()), "i");
+    filter.$or = [{ name: pattern }, { email: pattern }];
+  }
+
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 50);
+  const skip = (page - 1) * limit;
+
+  const [users, total] = await Promise.all([
+    User.find(filter)
+      .select("name email role isBlocked createdAt")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    User.countDocuments(filter),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    users,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  });
+};
+
+// PATCH /api/admin/users/:id/block  (toggles block/unblock)
+const toggleBlockUser = async (req, res) => {
+  const user = await User.findById(req.params.id);
+
+  if (!user) {
+    throw new ApiError(404, "User not found");
+  }
+
+  if (user._id.equals(req.user._id)) {
+    throw new ApiError(400, "You cannot block yourself");
+  }
+
+  if (user.role === "admin") {
+    throw new ApiError(400, "Admins cannot be blocked");
+  }
+
+  user.isBlocked = !user.isBlocked;
+  await user.save();
+
+  res.status(200).json({
+    success: true,
+    message: user.isBlocked ? "User blocked" : "User unblocked",
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      isBlocked: user.isBlocked,
+    },
+  });
+};
+
+module.exports = {
+  getAdminAuctions,
+  approveAuction,
+  rejectAuction,
+  getUsers,
+  toggleBlockUser,
+};

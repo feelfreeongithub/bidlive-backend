@@ -3,6 +3,8 @@ const {
   getAdminAuctions,
   approveAuction,
   rejectAuction,
+  getUsers,
+  toggleBlockUser,
 } = require("../controllers/adminController");
 const { protect } = require("../middleware/auth");
 const authorize = require("../middleware/authorize");
@@ -22,5 +24,8 @@ router.patch(
   validate,
   rejectAuction,
 );
+
+router.get("/users", getUsers);
+router.patch("/users/:id/block", toggleBlockUser);
 
 module.exports = router;
