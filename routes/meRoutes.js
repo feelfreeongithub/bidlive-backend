@@ -1,5 +1,5 @@
 const express = require("express");
-const { getMyBids } = require("../controllers/meController");
+const { getMyBids, getMyWins } = require("../controllers/meController");
 const authorize = require("../middleware/authorize");
 const { protect } = require("../middleware/auth");
 
@@ -9,5 +9,6 @@ const router = express.Router();
 router.use(protect);
 
 router.get("/bids", authorize("bidder"), getMyBids);
+router.get("/won", authorize("bidder"), getMyWins);
 
 module.exports = router;

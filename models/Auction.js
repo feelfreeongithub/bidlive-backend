@@ -113,5 +113,6 @@ auctionSchema.pre("save", function () {
 auctionSchema.index({ status: 1, endTime: 1 });
 auctionSchema.index({ seller: 1, createdAt: -1 });
 auctionSchema.index({ title: "text", description: "text" });
+auctionSchema.index({ winner: 1, endTime: -1 });
 
 module.exports = mongoose.model("Auction", auctionSchema);

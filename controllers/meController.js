@@ -85,4 +85,39 @@ const getMyBids = async (req, res) => {
   });
 };
 
-module.exports = { getMyBids };
+const getMyWins = async (req, res) => {
+  const filter = { winner: req.user._id, status: "ended" };
+
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 12, 1), 50);
+  const skip = (page - 1) * limit;
+
+  const [auctions, total] = await Promise.all([
+    Auction.find(filter)
+      .sort({ endTime: -1 })
+      .skip(skip)
+      .limit(limit)
+      .select("title images currentPrice endTime seller")
+      .populate("seller", "name email"),
+    Auction.countDocuments(filter),
+  ]);
+
+  const items = auctions.map((auction) => ({
+    auction: {
+      _id: auction._id,
+      title: auction.title,
+      image: auction.images[0]?.url || null,
+      endTime: auction.endTime,
+    },
+    finalPrice: auction.currentPrice,
+    seller: auction.seller,
+  }));
+
+  res.status(200).json({
+    success: true,
+    items,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  });
+};
+
+module.exports = { getMyBids, getMyWins };
