@@ -24,7 +24,6 @@ const toCountObject = (groups, keys) => {
   result.total = groups.reduce((sum, group) => sum + group.count, 0);
   return result;
 };
-I;
 
 // GET /api/admin/auctions?status=pending
 

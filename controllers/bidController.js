@@ -1,0 +1,100 @@
+const Auction = require("../models/Auction");
+const Bid = require("../models/Bid");
+const ApiError = require("../utils/ApiError");
+
+// Works out WHY a bid was rejected, to give a clear message
+
+const getRejectionReason = async (auctionId, userId, amount) => {
+  const auction = await Auction.findById(auctionId);
+  const now = new Date();
+
+  if (!auction) return { status: 404, message: "Auction not found" };
+  if (auction.status !== "live" || auction.startTime > now) {
+    return { status: 400, message: "This auction is not open for bidding" };
+  }
+
+  if (auction.endTime <= now)
+    return { status: 400, message: "This auction has ended" };
+  if (auction.seller.equals(userId)) {
+    return { status: 403, message: "You cannot bid on your own auction" };
+  }
+
+  if (auction.highestBidder && auction.highestBidder.equals(userId)) {
+    return { status: 400, message: "You are already the highest bidder" };
+  }
+
+  const minimumBid =
+    auction.bidCount === 0
+      ? auction.startingPrice
+      : auction.currentPrice + auction.minIncrement;
+
+  return { status: 400, message: `Your bid must be at least ₹${minimumBid}` };
+};
+
+// POST /api/auctions/:id/bids  (bidder only)
+const placeBid = async (req, res) => {
+  const auctionId = req.params.id;
+  const userId = req.user._id;
+  const { amount } = req.body;
+  const now = new Date();
+
+  // ONE atomic operation: check every rule AND update together
+
+  const before = await Auction.findOneAndUpdate(
+    {
+      _id: auctionId,
+      status: "live",
+      startTime: { $lte: now },
+      endTime: { $gt: now },
+      seller: { $ne: userId },
+      highestBidder: { $ne: userId },
+      $or: [
+        // First bid: at least the starting price
+        { bidCount: 0, startingPrice: { $lte: amount } },
+        // Later bids: at least current price + minimum increment
+        {
+          bidCount: { $gt: 0 },
+          $expr: {
+            $lte: [{ $add: ["$currentPrice", "$minIncrement"] }, amount],
+          },
+        },
+      ],
+    },
+    {
+      $set: { currentPrice: amount, highestBidder: userId },
+      $inc: { bidCount: 1 },
+    },
+    { new: false }, // return the auction as it was BEFORE this update
+  );
+
+  // No match means at least one rule failed: find out which one
+  if (!before) {
+    const reason = await getRejectionReason(auctionId, userId, amount);
+    throw new ApiError(reason.status, reason.message);
+  }
+
+  // Save the bid in the history
+  const bid = await Bid.create({ auction: auctionId, bidder: userId, amount });
+
+  // Who was winning before? (used to send "you've been outbid" in Step 11)
+  const previousBidderId = before.highestBidder;
+
+  res.status(201).json({
+    success: true,
+    message: "Bid placed successfully",
+    bid: {
+      id: bid._id,
+      amount: bid.amount,
+      bidder: { id: req.user._id, name: req.user.name },
+      createdAt: bid.createdAt,
+    },
+    auction: {
+      id: before._id,
+      currentPrice: amount,
+      bidCount: before.bidCount + 1,
+      minimumNextBid: amount + before.minIncrement,
+    },
+  });
+};
+
+module.exports = { placeBid };

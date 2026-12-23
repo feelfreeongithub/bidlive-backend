@@ -2,7 +2,10 @@ const express = require("express");
 const { protect, optionalAuth } = require("../middleware/auth");
 const authorize = require("../middleware/authorize");
 const upload = require("../middleware/upload");
-const { createAuctionRules, updateAuctionRules } = require("../validators/auctionValidators");
+const {
+  createAuctionRules,
+  updateAuctionRules,
+} = require("../validators/auctionValidators");
 const {
   createAuction,
   getAuctions,
@@ -11,6 +14,8 @@ const {
   updateAuction,
 } = require("../controllers/auctionController");
 const validate = require("../middleware/validate");
+const { placeBid } = require("../controllers/bidController");
+const { placeBidRules } = require("../validators/bidValidators");
 
 const router = express.Router();
 
@@ -26,8 +31,25 @@ router.post(
 
 router.get("/", getAuctions); // public: no protect
 router.get("/:id", optionalAuth, getAuctionById);
-router.patch('/:id', protect, authorize('seller'), upload.array('images', 5), updateAuctionRules, validate, updateAuction);
-router.delete('/:id', protect, authorize('seller', 'admin'), deleteAuction);
+router.patch(
+  "/:id",
+  protect,
+  authorize("seller"),
+  upload.array("images", 5),
+  updateAuctionRules,
+  validate,
+  updateAuction,
+);
+router.delete("/:id", protect, authorize("seller", "admin"), deleteAuction);
+
+router.post(
+  "/:id/bids",
+  protect,
+  authorize("bidder"),
+  placeBidRules,
+  validate,
+  placeBid,
+);
 
 module.exports = router;
 
