@@ -97,4 +97,34 @@ const placeBid = async (req, res) => {
   });
 };
 
-module.exports = { placeBid };
+// GET /api/auctions/:id/bids  (public)
+const getBidHistory = async (req, res) => {
+  const auction = await Auction.findById(req.params.id).select("status");
+  if (!auction || !["live", "ended"].includes(auction.status)) {
+    throw new ApiError(404, "Auction not found");
+  }
+
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 50);
+  const skip = (page - 1) * limit;
+
+  const [bids, total] = await Promise.all([
+    Bid.find({ auction: auction._id })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate("bidder", "name")
+      .select("amount bidder createdAt"),
+    Bid.countDocuments({ auction: auction._id }),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    bids,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  });
+};
+
+module.exports = { placeBid, getBidHistory };
+
+// "I prevented race conditions in bidding by using a single atomic findOneAndUpdate with all the bid rules in its filter, so the check and update happen together. Two simultaneous bids can never overwrite each other."

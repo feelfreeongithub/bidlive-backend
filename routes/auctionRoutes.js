@@ -14,7 +14,7 @@ const {
   updateAuction,
 } = require("../controllers/auctionController");
 const validate = require("../middleware/validate");
-const { placeBid } = require("../controllers/bidController");
+const { placeBid, getBidHistory } = require("../controllers/bidController");
 const { placeBidRules } = require("../validators/bidValidators");
 
 const router = express.Router();
@@ -41,6 +41,7 @@ router.patch(
   updateAuction,
 );
 router.delete("/:id", protect, authorize("seller", "admin"), deleteAuction);
+router.get("/:id/bids", getBidHistory);
 
 router.post(
   "/:id/bids",

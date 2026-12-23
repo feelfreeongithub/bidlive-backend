@@ -1,6 +1,7 @@
 const Auction = require("../models/Auction");
 const User = require("../models/User");
 const ApiError = require("../utils/ApiError");
+const Bid = require("../models/Bid");
 
 const ALL_STATUSES = ["pending", "approved", "rejected", "live", "ended"];
 const USER_ROLES = ["bidder", "seller", "admin"];
@@ -182,11 +183,13 @@ const toggleBlockUser = async (req, res) => {
 
 // GET /api/admin/stats
 const getStats = async (req, res) => {
-  const [auctionGroups, userGroups, blockedUsers] = await Promise.all([
-    Auction.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-    User.aggregate([{ $group: { _id: "$role", count: { $sum: 1 } } }]),
-    User.countDocuments({ isBlocked: true }),
-  ]);
+  const [auctionGroups, userGroups, blockedUsers, totalBids] =
+    await Promise.all([
+      Auction.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+      User.aggregate([{ $group: { _id: "$role", count: { $sum: 1 } } }]),
+      User.countDocuments({ isBlocked: true }),
+      Bid.countDocuments(),
+    ]);
 
   const auctions = toCountObject(auctionGroups, ALL_STATUSES);
   const users = toCountObject(userGroups, USER_ROLES);
@@ -194,7 +197,7 @@ const getStats = async (req, res) => {
 
   res.status(200).json({
     success: true,
-    stats: { auctions, users },
+    stats: { auctions, users, bids: { total: totalBids } },
   });
 };
 
