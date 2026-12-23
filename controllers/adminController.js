@@ -8,6 +8,24 @@ const USER_ROLES = ["bidder", "seller", "admin"];
 // Makes user input safe to use inside a regular expression
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Turns [{ _id: 'live', count: 6 }, ...] into { pending: 0, live: 6, ..., total: 6 }
+const toCountObject = (groups, keys) => {
+  const result = {};
+  keys.forEach((key) => {
+    result[key] = 0;
+  });
+
+  groups.forEach((group) => {
+    if (group._id in result) {
+      result[group._id] = group.count;
+    }
+  });
+
+  result.total = groups.reduce((sum, group) => sum + group.count, 0);
+  return result;
+};
+I;
+
 // GET /api/admin/auctions?status=pending
 
 const getAdminAuctions = async (req, res) => {
@@ -163,10 +181,29 @@ const toggleBlockUser = async (req, res) => {
   });
 };
 
+// GET /api/admin/stats
+const getStats = async (req, res) => {
+  const [auctionGroups, userGroups, blockedUsers] = await Promise.all([
+    Auction.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+    User.aggregate([{ $group: { _id: "$role", count: { $sum: 1 } } }]),
+    User.countDocuments({ isBlocked: true }),
+  ]);
+
+  const auctions = toCountObject(auctionGroups, ALL_STATUSES);
+  const users = toCountObject(userGroups, USER_ROLES);
+  users.blocked = blockedUsers;
+
+  res.status(200).json({
+    success: true,
+    stats: { auctions, users },
+  });
+};
+
 module.exports = {
   getAdminAuctions,
   approveAuction,
   rejectAuction,
   getUsers,
   toggleBlockUser,
+  getStats,
 };
