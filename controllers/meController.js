@@ -1,4 +1,5 @@
 const Auction = require("../models/Auction");
+const Bid = require("../models/Bid");
 const ApiError = require("../utils/ApiError");
 
 const SELLER_STATUSES = ["pending", "approved", "rejected", "live", "ended"];

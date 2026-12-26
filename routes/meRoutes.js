@@ -1,5 +1,5 @@
 const express = require("express");
-const { getMyBids, getMyWins } = require("../controllers/meController");
+const { getMyBids, getMyWins, getMyAuctions } = require("../controllers/meController");
 const authorize = require("../middleware/authorize");
 const { protect } = require("../middleware/auth");
 
