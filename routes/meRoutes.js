@@ -10,5 +10,6 @@ router.use(protect);
 
 router.get("/bids", authorize("bidder"), getMyBids);
 router.get("/won", authorize("bidder"), getMyWins);
+router.get("/auctions", authorize("seller"), getMyAuctions);
 
 module.exports = router;

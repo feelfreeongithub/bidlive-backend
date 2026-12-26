@@ -1,3 +1,8 @@
+const Auction = require("../models/Auction");
+const ApiError = require("../utils/ApiError");
+
+const SELLER_STATUSES = ["pending", "approved", "rejected", "live", "ended"];
+
 const getMyBids = async (req, res) => {
   const userId = req.user._id;
 
@@ -120,4 +125,58 @@ const getMyWins = async (req, res) => {
   });
 };
 
-module.exports = { getMyBids, getMyWins };
+const getMyAuctions = async (req, res) => {
+  const sellerId = req.user._id;
+  const { status } = req.query;
+  const filter = { seller: sellerId };
+
+  if (typeof status === "string" && status) {
+    if (!SELLER_STATUSES.includes(status)) {
+      throw new ApiError(
+        400,
+        `Status must be one of: ${SELLER_STATUSES.join(", ")}`,
+      );
+    }
+    filter.status = status;
+  }
+
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 12, 1), 50);
+  const skip = (page - 1) * limit;
+
+  const [auctions, total, statusGroups] = await Promise.all([
+    Auction.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .select(
+        "title images status currentPrice startingPrice bidCount startTime endTime rejectionReason highestBidder winner",
+      )
+      .populate("highestBidder", "name")
+      .populate("winner", "name"),
+    Auction.countDocuments(filter),
+    Auction.aggregate([
+      { $match: { seller: sellerId } },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
+  ]);
+
+  // Counts for every status (0 if none), plus a total
+  const counts = { total: 0 };
+  SELLER_STATUSES.forEach((s) => {
+    counts[s] = 0;
+  });
+  statusGroups.forEach((group) => {
+    counts[group._id] = group.count;
+    counts.total += group.count;
+  });
+
+  res.status(200).json({
+    success: true,
+    counts,
+    auctions,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  });
+};
+
+module.exports = { getMyBids, getMyWins, getMyAuctions };
