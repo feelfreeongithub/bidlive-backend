@@ -1,4 +1,5 @@
 require("dotenv").config();
+const http = require("http");
 const express = require("express");
 const connectDB = require("./config/db");
 const ApiError = require("./utils/ApiError");
@@ -11,6 +12,7 @@ const app = express();
 const auctionRoutes = require("./routes/auctionRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const meRoutes = require("./routes/meRoutes");
+const { initSocket } = require("./sockets");
 
 const requiredEnv = [
   "MONGO_URI",
@@ -39,8 +41,11 @@ app.use(errorHandler); // Handle errors
 
 const PORT = process.env.PORT || 8000;
 
+const server = http.createServer(app);
+initSocket(server);
+
 connectDB().then(() => {
-  app.listen(PORT, () => {
+  server.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
   });
 });
@@ -51,3 +56,14 @@ connectDB().then(() => {
 // All my routes
 // notFound: catches anything no route handled
 // errorHandler: always last
+
+
+
+// What changed:
+
+// const http = require('http'): Node.js's built-in HTTP module (no install needed)
+// http.createServer(app): creates the HTTP server and hands every request to Express
+// initSocket(server): attaches Socket.io to that same server
+// server.listen(...) instead of app.listen(...): we start our server, which now serves both Express and Socket.io
+
+// require('./socket') automatically loads socket/index.js. When we require a folder, Node looks for index.js inside it.
