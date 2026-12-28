@@ -1,5 +1,7 @@
 const Auction = require("../models/Auction");
 const Bid = require("../models/Bid");
+const { getIO } = require("../sockets");
+const { roomName } = require("../sockets/auctionHandlers");
 const ApiError = require("../utils/ApiError");
 
 // Works out WHY a bid was rejected, to give a clear message
@@ -78,6 +80,40 @@ const placeBid = async (req, res) => {
 
   // Who was winning before? (used to send "you've been outbid" in Step 11)
   const previousBidderId = before.highestBidder;
+  const newPrice = amount;
+  const newBidCount = before.bidCount + 1;
+  const minimumNextBid = amount + before.minIncrement;
+
+  try {
+    const io = getIO();
+
+    // 1. Everyone watching this auction: new price and the new bid
+    io.to(roomName(auctionId)).emit("bid:new", {
+      auctionId,
+      bid: {
+        id: bid._id,
+        amount: bid.amount,
+        bidder: { id: req.user._id, name: req.user.name },
+        createdAt: bid.createdAt,
+      },
+      currentPrice: newPrice,
+      bidCount: newBidCount,
+      minimumNextBid,
+    });
+
+    // 2. The previous leader (if any): personal "you've been outbid"
+    if (previousBidderId && !previousBidderId.equals(req.user._id)) {
+      io.to(`user:${previousBidderId}`).emit("notify:outbid", {
+        auctionId,
+        auctionTitle: before.title,
+        newPrice,
+        minimumNextBid,
+        message: `You've been outbid on "${before.title}". New price: ₹${newPrice}`,
+      });
+    }
+  } catch (error) {
+    console.error("Socket emit failed:", error.message);
+  }
 
   res.status(201).json({
     success: true,
@@ -90,9 +126,9 @@ const placeBid = async (req, res) => {
     },
     auction: {
       id: before._id,
-      currentPrice: amount,
-      bidCount: before.bidCount + 1,
-      minimumNextBid: amount + before.minIncrement,
+      currentPrice: newPrice,
+      bidCount: newBidCount,
+      minimumNextBid,
     },
   });
 };
