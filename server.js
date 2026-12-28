@@ -39,7 +39,7 @@ app.set("trust proxy", 1); // real client IP behind Render's proxy (for rate lim
 
 app.use(helmet()); // security headers
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true })); // Enable CORS for the specified client URL
-app.use(express.json()); // built-in middleware-> lets us read JSON from req.body
+app.use(express.json({ limit: "10kb" })); // built-in middleware-> lets us read JSON from req.body
 app.use("/api", apiLimiter); // general rate limit
 
 //Routes
@@ -60,6 +60,10 @@ app.use(errorHandler); // Handle errors
 const PORT = process.env.PORT || 8000;
 const server = http.createServer(app);
 initSocket(server);
+
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+});
 
 connectDB().then(() => {
   server.listen(PORT, () => {
