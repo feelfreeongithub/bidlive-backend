@@ -1,5 +1,6 @@
 require("dotenv").config();
 const http = require("http");
+const helmet = require("helmet");
 const express = require("express");
 const connectDB = require("./config/db");
 const ApiError = require("./utils/ApiError");
@@ -24,6 +25,8 @@ const requiredEnv = [
   "CLOUDINARY_API_KEY",
   "CLOUDINARY_API_SECRET",
 ];
+
+app.use(helmet());
 
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true })); // Enable CORS for the specified client URL
 app.use(express.json()); // built-in middleware-> lets us read JSON from req.body
