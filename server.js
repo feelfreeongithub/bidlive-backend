@@ -13,6 +13,7 @@ const auctionRoutes = require("./routes/auctionRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const meRoutes = require("./routes/meRoutes");
 const { initSocket } = require("./sockets");
+const { startScheduler } = require("./jobs/auctionScheduler");
 
 const requiredEnv = [
   "MONGO_URI",
@@ -47,6 +48,7 @@ initSocket(server);
 connectDB().then(() => {
   server.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
+    startScheduler();
   });
 });
 
@@ -56,8 +58,6 @@ connectDB().then(() => {
 // All my routes
 // notFound: catches anything no route handled
 // errorHandler: always last
-
-
 
 // What changed:
 
