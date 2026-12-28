@@ -16,6 +16,7 @@ const {
 const validate = require("../middleware/validate");
 const { placeBid, getBidHistory } = require("../controllers/bidController");
 const { placeBidRules } = require("../validators/bidValidators");
+const { bidLimiter } = require("../middleware/rateLimiters");
 
 const router = express.Router();
 
@@ -47,6 +48,7 @@ router.post(
   "/:id/bids",
   protect,
   authorize("bidder"),
+  bidLimiter,
   placeBidRules,
   validate,
   placeBid,

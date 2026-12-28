@@ -1,20 +1,4 @@
 require("dotenv").config();
-const http = require("http");
-const helmet = require("helmet");
-const express = require("express");
-const connectDB = require("./config/db");
-const ApiError = require("./utils/ApiError");
-const errorHandler = require("./middleware/errorHandler");
-const notFound = require("./middleware/notFound");
-const authRoutes = require("./routes/authRoutes");
-const cors = require("cors");
-const upload = require("./middleware/upload");
-const app = express();
-const auctionRoutes = require("./routes/auctionRoutes");
-const adminRoutes = require("./routes/adminRoutes");
-const meRoutes = require("./routes/meRoutes");
-const { initSocket } = require("./sockets");
-const { startScheduler } = require("./jobs/auctionScheduler");
 
 const requiredEnv = [
   "MONGO_URI",
@@ -26,11 +10,39 @@ const requiredEnv = [
   "CLOUDINARY_API_SECRET",
 ];
 
-app.use(helmet());
+const missing = requiredEnv.filter((key) => !process.env[key]);
+if (missing.length) {
+  console.error(`Missing environment variables: ${missing.join(", ")}`);
+  process.exit(1);
+}
 
+const http = require("http");
+const express = require("express");
+const helmet = require("helmet");
+const cors = require("cors");
+const connectDB = require("./config/db");
+const { initSocket } = require("./sockets");
+const { startScheduler } = require("./jobs/auctionScheduler");
+const { apiLimiter } = require("./middleware/rateLimiters");
+const authRoutes = require("./routes/authRoutes");
+const auctionRoutes = require("./routes/auctionRoutes");
+const adminRoutes = require("./routes/adminRoutes");
+const meRoutes = require("./routes/meRoutes");
+const notFound = require("./middleware/notFound");
+const errorHandler = require("./middleware/errorHandler");
+
+const app = express();
+
+app.set("trust proxy", 1); // real client IP behind Render's proxy (for rate limiting)
+
+// Middleware
+
+app.use(helmet()); // security headers
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true })); // Enable CORS for the specified client URL
 app.use(express.json()); // built-in middleware-> lets us read JSON from req.body
+app.use("/api", apiLimiter); // general rate limit
 
+//Routes
 app.get("/api/health", (req, res) => {
   res.status(200).json({ message: "Welcome to the Bidlive API!" });
 });
@@ -40,11 +52,12 @@ app.use("/api/auctions", auctionRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/me", meRoutes);
 
+// Error handling (always last)
 app.use(notFound); // Handle 404 errors for undefined routes
 app.use(errorHandler); // Handle errors
 
+// Server + Socket.io share one HTTP server
 const PORT = process.env.PORT || 8000;
-
 const server = http.createServer(app);
 initSocket(server);
 
