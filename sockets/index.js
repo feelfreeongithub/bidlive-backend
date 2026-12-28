@@ -1,7 +1,7 @@
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
-
+const { registerAuctionHandlers } = require("./auctionHandlers");
 
 let io = null;
 
@@ -68,6 +68,9 @@ const initSocket = (httpServer) => {
     } else {
       console.log(`Socket connected: guest ${socket.id}`);
     }
+
+    registerAuctionHandlers(io, socket);
+
     socket.on("disconnect", (reason) => {
       //runs when that user closes the tab, loses internet, etc.
       console.log(
