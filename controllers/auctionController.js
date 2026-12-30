@@ -86,9 +86,13 @@ const getAuctions = async (req, res) => {
   }
 
   if (typeof search === "string" && search.trim()) {
-    filter.$text = { $search: search.trim() };
+    // Escape regex special characters so user input is treated as plain text
+    const safe = search
+      .trim()
+      .slice(0, 100)
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.title = { $regex: safe, $options: "i" }; // partial, case-insensitive match
   }
-
   // 2. Pagination
   const page = Math.max(parseInt(req.query.page) || 1, 1);
   const limit = Math.min(Math.max(parseInt(req.query.limit) || 12, 1), 50);
