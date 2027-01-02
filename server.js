@@ -30,6 +30,7 @@ const adminRoutes = require("./routes/adminRoutes");
 const meRoutes = require("./routes/meRoutes");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
+const allowedOrigins = require("./utils/allowedOrigins");
 
 const app = express();
 
@@ -38,7 +39,7 @@ app.set("trust proxy", 1); // real client IP behind Render's proxy (for rate lim
 // Middleware
 
 app.use(helmet()); // security headers
-app.use(cors({ origin: process.env.CLIENT_URL, credentials: true })); // Enable CORS for the specified client URL
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json({ limit: "10kb" })); // built-in middleware-> lets us read JSON from req.body
 app.use("/api", apiLimiter); // general rate limit
 

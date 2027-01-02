@@ -2,6 +2,7 @@ const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { registerAuctionHandlers } = require("./auctionHandlers");
+const allowedOrigins = require("../utils/allowedOrigins"); // 11a: localhost + Vercel
 
 let io = null;
 
@@ -48,8 +49,8 @@ const initSocket = (httpServer) => {
   io = new Server(httpServer, {
     //new Server(httpServer, {...}) attaches Socket.io to the same HTTP server Express uses
     cors: {
-      //WebSocket connections from the browser are also checked for origin, so we allow only the React app, the same as Express's CORS
-      origin: process.env.CLIENT_URL,
+      //WebSocket connections from the browser are also checked for origin, so we allow only our React apps (local + deployed), the same list as Express's CORS
+      origin: allowedOrigins, // 11a: was process.env.CLIENT_URL
       credentials: true,
     },
   });
